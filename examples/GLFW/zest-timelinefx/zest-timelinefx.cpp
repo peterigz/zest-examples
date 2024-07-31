@@ -19,7 +19,7 @@ typedef unsigned int u32;
 #define UpdateFrequency 0.016666666666f
 #define FrameLength 16.66666666667f
 
-struct VadersGame {
+struct TimelineFXExample {
 	zest_timer timer;
 	zest_camera_t camera;
 	zest_texture particle_texture;
@@ -43,7 +43,7 @@ struct VadersGame {
 };
 
 //Basic function for updating the uniform buffer
-void UpdateUniform3d(VadersGame *game) {
+void UpdateUniform3d(TimelineFXExample *game) {
 	zest_uniform_buffer_data_t *buffer_3d = (zest_uniform_buffer_data_t*)zest_GetUniformBufferData(game->uniform_buffer_3d);
 	buffer_3d->view = zest_LookAt(game->camera.position, zest_AddVec3(game->camera.position, game->camera.front), game->camera.up);
 	buffer_3d->proj = zest_Perspective(game->camera.fov, zest_ScreenWidthf() / zest_ScreenHeightf(), 0.1f, 10000.f);
@@ -61,7 +61,7 @@ void UpdateUniform3d(VadersGame *game) {
 //void *custom_data				- This allows you to pass through an object you can use to access whatever is necessary to load the image into graphics memory, depending on the renderer that you're using
 void ShapeLoader(const char* filename, tfx_image_data_t *image_data, void *raw_image_data, int image_memory_size, void *custom_data) {
 	//Cast your custom data, this can be anything you want
-	VadersGame *game = static_cast<VadersGame*>(custom_data);
+	TimelineFXExample *game = static_cast<TimelineFXExample*>(custom_data);
 
 	//This shape loader example uses the STB image library to load the raw bitmap (png usually) data
 	zest_bitmap_t bitmap = zest_NewBitmap();
@@ -98,7 +98,7 @@ tfx_vec3_t ScreenRay(float x, float y, float depth_offset, zest_vec3 &camera_pos
 	return { pos.x, pos.y, pos.z };
 }
 
-void VadersGame::Init() {
+void TimelineFXExample::Init() {
 	//Renderer specific - initialise the texture
 	float max_radius = 0;
 	uniform_buffer_3d = zest_CreateUniformBuffer("3d uniform", sizeof(zest_uniform_buffer_data_t));
@@ -161,7 +161,7 @@ void VadersGame::Init() {
 }
 
 //Draw a Dear ImGui window to output some basic stats
-void BuildUI(VadersGame *game) {
+void BuildUI(TimelineFXExample *game) {
 	ImGui_ImplGlfw_NewFrame();
 	ImGui::NewFrame();
 	ImGui::Begin("Effects");
@@ -178,7 +178,7 @@ void BuildUI(VadersGame *game) {
 }
 
 //A simple example to render the particles. This is for when the particle manager has one single list of sprites rather than grouped by effect
-void RenderParticles3d(tfx_particle_manager_t& pm, float tween, VadersGame* game) {
+void RenderParticles3d(tfx_particle_manager_t& pm, float tween, TimelineFXExample* game) {
 	//Let our renderer know that we want to draw to the billboard layer.
 	zest_SetBillboardDrawing(game->billboard_layer, game->particle_texture, game->particle_descriptor, game->billboard_pipeline);
 	//Cycle through each layer
@@ -213,7 +213,7 @@ void RenderParticles3d(tfx_particle_manager_t& pm, float tween, VadersGame* game
 }
 
 //A simple example to render the particles. This is for when the particle manager groups all it's sprites by effect so that you can draw the effects in different orders if you need
-void RenderParticles3dGroupedByEffect(tfx_particle_manager_t& pm, float tween, VadersGame* game) {
+void RenderParticles3dGroupedByEffect(tfx_particle_manager_t& pm, float tween, TimelineFXExample* game) {
 	//Let our renderer know that we want to draw to the billboard layer.
 	zest_SetBillboardDrawing(game->billboard_layer, game->particle_texture, game->particle_descriptor, game->billboard_pipeline);
 	//Cycle through each layer
@@ -253,7 +253,7 @@ void RenderParticles3dGroupedByEffect(tfx_particle_manager_t& pm, float tween, V
 
 //Application specific, this just sets the function to call each render update
 void UpdateTfxExample(zest_microsecs ellapsed, void *data) {
-	VadersGame *game = static_cast<VadersGame*>(data);
+	TimelineFXExample *game = static_cast<TimelineFXExample*>(data);
 
 	zest_TimerAccumulate(game->timer);
 
@@ -314,7 +314,7 @@ int main() {
 	ZEST__UNFLAG(create_info.flags, zest_init_flag_enable_vsync);
 	zest_implglfw_SetCallbacks(&create_info);
 
-	VadersGame game;
+	TimelineFXExample game;
 	//Initialise TimelineFX with however many threads you want. Each emitter is updated it's own thread.
 	InitialiseTimelineFX(std::thread::hardware_concurrency(), tfxMegabyte(128));
 
