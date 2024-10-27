@@ -54,13 +54,13 @@ layout(set = 1, binding = 1) readonly buffer InSpriteInstances {
 	BillboardInstance prev_billboards[];
 };
 
-layout(push_constant) uniform quad_index
+layout(push_constant) uniform push_constants
 {
     mat4 model;
     vec4 parameters1;
     vec4 parameters2;
     vec4 parameters3;
-    vec4 camera;
+    vec4 global;
 } pc;
 
 //Vertex
@@ -95,7 +95,7 @@ void main() {
     vec2 size = size_handle.xy * size_max_value;
     vec2 handle = size_handle.zw * handle_max_value;
 
-	uint prev_index = captured_index & 0x0FFFFFFF;
+	uint prev_index = (captured_index & 0x0FFFFFFF) + uint(pc.parameters1.x);  //Add on an offset if the are multiple draw instructions
 	float first_frame = float((texture_indexes & 0x00008000) >> 15);
 
 	uint prev_size_packed = prev_billboards[prev_index].size_handle.x;
