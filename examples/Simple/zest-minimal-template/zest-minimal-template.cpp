@@ -1,16 +1,33 @@
+#define ZEST_IMPLEMENTATION
+#define ZEST_VULKAN_IMPLEMENTATION
 #include <zest.h>
-#include <zest_vulkan.h>
 
-void UpdateCallback(zest_microsecs elapsed, void *user_data) {
+typedef struct minimal_app_t {
+	zest_context context;
+} minimal_app_t;
+
+void MainLoop(minimal_app_t *app) {
 	// Begin Render Graph Definition
-	zest_swapchain swapchain = zest_GetMainWindowSwapchain();
-	zest_frame_graph_cache_key_t cache_key = zest_InitialiseCacheKey(zest_GetMainWindowSwapchain(), 0, 0);
-	if (zest_BeginFrameGraphSwapchain(zest_GetMainWindowSwapchain(), "Render Graph", &cache_key)) {
-		zest_BeginGraphicBlankScreen("Draw Nothing"); {
-			zest_ConnectSwapChainOutput();
-			zest_EndPass();
+
+	while (1) {
+		zest_frame_graph_cache_key_t cache_key = zest_InitialiseCacheKey(app->context, 0, 0);
+		if (zest_BeginFrame(app->context)) {
+			zest_frame_graph frame_graph = zest_GetCachedFrameGraph(app->context, &cache_key);
+			if (!frame_graph) {
+				if (zest_BeginFrameGraph(app->context, "Render Graph", &cache_key)) {
+					zest_ImportSwapchainResource();
+					zest_BeginGraphicBlankScreen("Draw Nothing"); {
+						zest_ConnectSwapChainOutput();
+						zest_EndPass();
+					}
+					frame_graph = zest_EndFrameGraph();
+					zest_QueueFrameGraphForExecution(app->context, frame_graph);
+				}
+			} else {
+				zest_QueueFrameGraphForExecution(app->context, frame_graph);
+			}
+			zest_EndFrame(app->context);
 		}
-		zest_EndFrameGraph();
 	}
 }
 
@@ -22,22 +39,29 @@ int main(void)
 	//Make a config struct where you can configure zest with some options
 	zest_create_info_t create_info = zest_CreateInfoWithValidationLayers(zest_validation_flag_enable_sync);
 	//zest_create_info_t create_info = zest_CreateInfo();
-	create_info.log_path = "./";
 	ZEST__UNFLAG(create_info.flags, zest_init_flag_enable_vsync);
 	ZEST__FLAG(create_info.flags, zest_init_flag_log_validation_errors_to_console);
-	create_info.thread_count = 0;
 
-	zest_UseVulkan();
-	//Initialise Zest with the configuration
-	zest_CreateContext(&create_info);
+	minimal_app_t app = {};
 
-    zest_LogFPSToConsole(1);
-	//Set the callback you want to use that will be called each frame.
-	zest_SetUserUpdateCallback(UpdateCallback);
+	zest_uint count;
+	const char **extensions = zest_implwin32_GetRequiredInstanceExtensions(&count);
+
+	//Create the device that serves all vulkan based contexts
+	zest_device_builder device_builder = zest_BeginVulkanDeviceBuilder();
+	zest_AddDeviceBuilderExtensions(device_builder, extensions, count);
+	zest_AddDeviceBuilderValidation(device_builder);
+	zest_DeviceBuilderLogToConsole(device_builder);
+	zest_device device = zest_EndDeviceBuilder(device_builder);
+
+	zest_window_data_t window_handles = zest_implwin32_CreateWindow(50, 50, 1280, 768, 0, "Minimal Example");
+	//Initialise Zest
+	app.context = zest_CreateContext(device, &window_handles, &create_info);
 
 	//Start the Zest main loop
-	zest_Start();
-	zest_DestroyContext();
+	MainLoop(&app);
+	zest_implwin32_DestroyWindow(app.context);
+	zest_DestroyContext(app.context);
 
 	return 0;
 }
