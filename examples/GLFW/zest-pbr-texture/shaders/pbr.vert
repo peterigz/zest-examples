@@ -13,22 +13,25 @@ layout(binding = 7) uniform UboView
 
 layout(push_constant) uniform quad_index
 {
-	vec4 camera;
-	vec3 color;
 	uint irradiance_index;
 	uint brd_lookup_index;
 	uint pre_filtered_index;
 	uint sampler_index;
 	uint skybox_sampler_index;
-	uint view_index;
-	uint lights_index;
+	uint view_buffer_index;
+	uint lights_buffer_index;
+	uint albedo_index;
+	uint normal_index;
+	uint ao_index;
+	uint metallic_index;
+	uint roughness_index;
 } pc;
 
 layout(location = 0) in vec3 vertex_position;
 layout(location = 1) in vec4 vertex_color;
 layout(location = 2) in vec3 vertex_normal;
 layout(location = 3) in vec2 in_uv;
-layout(location = 4) in vec4 tangent;
+layout(location = 4) in vec4 in_tangent;
 layout(location = 5) in uint group_id;
 layout(location = 6) in vec3 instance_position;
 layout(location = 7) in vec4 instance_color;
@@ -37,10 +40,10 @@ layout(location = 9) in float roughness;
 layout(location = 10) in vec3 instance_scale;
 layout(location = 11) in float metallic;
 
-layout(location = 0) out vec4 out_frag_color;
-layout (location = 1) out vec3 out_world_position;
-layout (location = 2) out vec3 out_normal;
-layout (location = 3) out vec2 out_pbr;
+layout (location = 0) out vec3 out_world_position;
+layout (location = 1) out vec3 out_normal;
+layout (location = 2) out vec2 out_uv;
+layout (location = 3) out vec4 out_tangent;
 
 void main() {
 	mat3 mx, my, mz;
@@ -71,12 +74,12 @@ void main() {
 
 	mat3 rotation_matrix = mz * my * mx;
 	vec3 position = vertex_position * instance_scale * rotation_matrix + instance_position;
-	gl_Position = (uboView[pc.view_index].proj * uboView[pc.view_index].view * vec4(position, 1.0));
+	gl_Position = (uboView[pc.view_buffer_index].proj * uboView[pc.view_buffer_index].view * vec4(position, 1.0));
 
 	vec4 color = vertex_color * instance_color;
 	
-	out_frag_color = color;
 	out_world_position = position;
+	out_uv = in_uv;
 	out_normal = vertex_normal * rotation_matrix;
-	out_pbr = vec2(roughness, metallic);
+	out_tangent = in_tangent;
 }

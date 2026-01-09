@@ -5,25 +5,10 @@ layout (set = 0, binding = 0) uniform sampler samplers[];
 layout (set = 0, binding = 1) uniform texture2D textures_2d[];
 layout (set = 0, binding = 2) uniform textureCube textures_cube[];
 
-layout(location = 0) in vec4 in_frag_color;
-layout (location = 1) in vec3 in_world_position;
-layout (location = 2) in vec3 in_normal;
-layout (location = 3) in vec2 in_pbr;
-
-layout(location = 0) out vec4 out_color;
-
-layout(push_constant) uniform quad_index
-{
-	vec4 camera;
-	vec3 color;
-	uint irradiance_index;
-	uint brd_lookup_index;
-	uint pre_filtered_index;
-	uint sampler_index;
-	uint skybox_sampler_index;
-	uint view_index;
-	uint lights_index;
-} material;
+layout (location = 0) in vec3 inWorldPos;
+layout (location = 1) in vec3 inNormal;
+layout (location = 2) in vec2 inUV;
+layout (location = 3) in vec4 inTangent;
 
 layout (binding = 7) uniform UBOLights {
 	vec4 lights[4];
@@ -31,8 +16,27 @@ layout (binding = 7) uniform UBOLights {
 	float gamma;
 } ubo_lights[];
 
+layout (location = 0) out vec4 outColor;
+
+layout(push_constant) uniform push
+{
+	vec4 camera;
+	uint irradiance_index;
+	uint brd_lookup_index;
+	uint pre_filtered_index;
+	uint sampler_index;
+	uint skybox_sampler_index;
+	uint view_buffer_index;
+	uint lights_buffer_index;
+	uint albedo_index;
+	uint normal_index;
+	uint ao_index;
+	uint metallic_index;
+	uint roughness_index;
+} pc;
+
 #define PI 3.1415926535897932384626433832795
-#define ALBEDO vec3(material.color.r, material.color.g, material.color.b)
+#define ALBEDO pow(texture(sampler2D(textures_2d[pc.albedo_index], samplers[pc.sampler_index]), inUV).rgb, vec3(2.2))
 
 // From http://filmicgames.com/archives/75
 vec3 Uncharted2Tonemap(vec3 x)
@@ -81,8 +85,8 @@ vec3 prefilteredReflection(vec3 R, float roughness)
 	float lod = roughness * MAX_REFLECTION_LOD;
 	float lodf = floor(lod);
 	float lodc = ceil(lod);
-	vec3 a = textureLod(samplerCube(textures_cube[material.pre_filtered_index], samplers[material.skybox_sampler_index]), R, lodf).rgb;
-	vec3 b = textureLod(samplerCube(textures_cube[material.pre_filtered_index], samplers[material.skybox_sampler_index]), R, lodc).rgb;
+	vec3 a = textureLod(samplerCube(textures_cube[pc.pre_filtered_index], samplers[pc.skybox_sampler_index]), R, lodf).rgb;
+	vec3 b = textureLod(samplerCube(textures_cube[pc.pre_filtered_index], samplers[pc.skybox_sampler_index]), R, lodc).rgb;
 	return mix(a, b, lod - lodf);
 }
 
@@ -114,31 +118,39 @@ vec3 specularContribution(vec3 L, vec3 V, vec3 N, vec3 F0, float metallic, float
 	return color;
 }
 
+vec3 calculateNormal()
+{
+	vec3 tangentNormal = texture(sampler2D(textures_2d[pc.normal_index], samplers[pc.sampler_index]), inUV).xyz * 2.0 - 1.0;
+
+	vec3 N = normalize(inNormal);
+	vec3 T = normalize(inTangent.xyz);
+	vec3 B = normalize(cross(N, T));
+	mat3 TBN = mat3(T, B, N);
+	return normalize(TBN * tangentNormal);
+}
+
 void main()
 {		
-	vec3 N = normalize(in_normal);
-	vec3 V = normalize(material.camera.xyz - in_world_position);
+	vec3 N = calculateNormal();
+
+	vec3 V = normalize(pc.camera.xyz - inWorldPos);
 	vec3 R = reflect(-V, N); 
 
-	float metallic = in_pbr.x;
-	float roughness = in_pbr.y;
+	float metallic =  texture(sampler2D(textures_2d[pc.metallic_index], samplers[pc.sampler_index]), inUV).r;
+	float roughness = texture(sampler2D(textures_2d[pc.roughness_index], samplers[pc.sampler_index]), inUV).r;
 
 	vec3 F0 = vec3(0.04); 
 	F0 = mix(F0, ALBEDO, metallic);
 
 	vec3 Lo = vec3(0.0);
-	for(int i = 0; i < ubo_lights[material.lights_index].lights.length(); i++) {
-		vec3 L = normalize(ubo_lights[material.lights_index].lights[i].xyz - in_world_position);
+	for(int i = 0; i < ubo_lights[pc.lights_buffer_index].lights[i].length(); i++) {
+		vec3 L = normalize(ubo_lights[pc.lights_buffer_index].lights[i].xyz - inWorldPos);
 		Lo += specularContribution(L, V, N, F0, metallic, roughness);
 	}   
 	
-	// Flip Y for cubemap sampling to account for different coordinate system conventions
-	vec3 N_flipped = vec3(N.x, -N.y, N.z);
-	vec3 R_flipped = vec3(R.x, -R.y, R.z);
-
-	vec2 brdf = texture(sampler2D(textures_2d[material.brd_lookup_index], samplers[material.sampler_index]), vec2(max(dot(N, V), 0.0), roughness)).rg;
-	vec3 reflection = prefilteredReflection(R_flipped, roughness).rgb;	
-	vec3 irradiance = texture(samplerCube(textures_cube[material.irradiance_index], samplers[material.sampler_index]), N_flipped).rgb;
+	vec2 brdf = texture(sampler2D(textures_2d[pc.brd_lookup_index], samplers[pc.sampler_index]), vec2(max(dot(N, V), 0.0), roughness)).rg;
+	vec3 reflection = prefilteredReflection(R, roughness).rgb;	
+	vec3 irradiance = texture(samplerCube(textures_cube[pc.irradiance_index], samplers[pc.skybox_sampler_index]), N).rgb;
 
 	// Diffuse based on irradiance
 	vec3 diffuse = irradiance * ALBEDO;	
@@ -151,15 +163,15 @@ void main()
 	// Ambient part
 	vec3 kD = 1.0 - F;
 	kD *= 1.0 - metallic;	  
-	vec3 ambient = (kD * diffuse + specular);
+	vec3 ambient = (kD * diffuse + specular) * texture(sampler2D(textures_2d[pc.ao_index], samplers[pc.sampler_index]), inUV).rrr;
 	
 	vec3 color = ambient + Lo;
 
 	// Tone mapping
-	color = Uncharted2Tonemap(color * ubo_lights[material.lights_index].exposure);
+	color = Uncharted2Tonemap(color * ubo_lights[pc.lights_buffer_index].exposure);
 	color = color * (1.0f / Uncharted2Tonemap(vec3(11.2f)));	
 	// Gamma correction
-	color = pow(color, vec3(1.0f / ubo_lights[material.lights_index].gamma));
+	color = pow(color, vec3(1.0f / ubo_lights[pc.lights_buffer_index].gamma));
 
-	out_color = vec4(color, 1.0);
+	outColor = vec4(color, 1.0);
 }
