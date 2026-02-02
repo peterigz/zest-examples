@@ -250,6 +250,7 @@ void UpdateUniform3d(InstancingExample *app) {
 	app->glob_speed += app->frame_timer * 0.01f;
 	ubo_ptr->locSpeed = app->loc_speed;
 	ubo_ptr->globSpeed = app->glob_speed;
+	ubo_ptr->light_pos = {0.f};
 
 	// Bindless: store uniform buffer descriptor index for shader access
 	app->push.ubo_index = zest_GetUniformBufferDescriptorIndex(view_buffer);
@@ -444,7 +445,7 @@ int main(int argc, char *argv[]) {
 	zest_window_data_t window_data = zest_implsdl2_CreateWindow(50, 50, 1280, 768, 0, "Instanced Meshes");
 
 	// Create Vulkan device (one per application)
-	imgui_app.device = zest_implsdl2_CreateVulkanDevice(&window_data, true);
+	imgui_app.device = zest_implsdl2_CreateVulkanDevice(&window_data, false);
 
 	// Create window and context
 	zest_create_context_info_t create_info = zest_CreateContextInfo();
