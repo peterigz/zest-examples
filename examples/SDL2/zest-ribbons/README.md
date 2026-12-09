@@ -27,7 +27,7 @@ Run from the root of the Zest repository, as the shader and texture paths are re
 - **Uniform Buffers**: Camera view/projection matrices
 - **Push Constants**: Tessellation settings, UV scale, width multiplier
 - **Bindless Descriptors**: `zest_GetTransientBufferBindlessIndex` for compute buffer access
-- **ImGui Integration**: Texture scale, offset, and width controls
+- **ImGui Integration**: Texture scale, offset, and width controls via impl_imgui
 - **Camera Controls**: Free-look with WASD movement
 
 ## Controls

@@ -8,7 +8,7 @@ Same functionality as the C++ TimelineFX example but using TimelineFX's C API. L
 
 ## Zest Features Used
 
-- **TimelineFX C Integration**: `zest_tfx_InitTimelineFXRenderResources`, `tfx_LoadEffectLibrary`
+- **TimelineFX C Integration**: `zest_tfx_InitTimelineFXRenderResources`, `tfx_LoadEffectLibrary` via impl_timelinefx
 - **Image Atlases**: `zest_CreateImageAtlas` for particle textures
 - **Color Ramps**: `zest_CreateImageAtlasCollection` for gradient textures
 - **Texture Arrays**: Bindless array indexing for sprite sheets

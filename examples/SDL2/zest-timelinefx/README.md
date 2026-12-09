@@ -18,15 +18,17 @@ Run from the root of the Zest repository, as the library and shader paths are re
 
 ## Zest Features Used
 
-- **TimelineFX Integration**: `zest_tfx_InitTimelineFXRenderResources`, `zest_tfx_ShapeLoader`
+- **TimelineFX Integration**: `zest_tfx_InitTimelineFXRenderResources`, `zest_tfx_ShapeLoader` via impl_timelinefx
 - **Per Shape Images**: one layered image and bindless index per particle shape, animation frames as array layers
-- **Image Atlases**: `zest_CreateImageAtlas` for the color ramps
 - **Texture Arrays**: `zest_texture_array_binding` for the shape images
 - **Frame Graph**: Transfer pass + render pass with TimelineFX rendering
 - **Uniform Buffers**: Camera view/projection for 3D effect positioning
 - **Push Constants**: Texture and sampler indices
 - **Screen Ray Casting**: `zest_ScreenRay` to place effects at mouse position
-- **ImGui Integration**: Particle count, effect count, emitter stats
+- **ImGui Integration**: Particle count, effect count, emitter stats via impl_imgui
+
+### From zest-utilities.h - not part of the zest API, just used to share common functions between examples.
+- **Image Atlases**: `zest_CreateImageAtlas` for the color ramps
 
 ## Controls
 

@@ -22,7 +22,7 @@ Run from the root of the Zest repository, as the font and image paths are relati
 
 ## Zest Features Used
 
-- **ImGui Integration**: `zest_imgui_Initialise`, `zest_imgui_DarkStyle`
+- **ImGui Integration**: `zest_imgui_Initialise`, `zest_imgui_DarkStyle` via impl_imgui
 - **Font Texture**: `zest_imgui_RebuildFontTexture` for custom fonts
 - **Viewport Rendering**: `zest_imgui_RenderViewport` for main viewport
 - **Multi-Viewport**: `ImGui::RenderPlatformWindowsDefault` with Zest imgui context

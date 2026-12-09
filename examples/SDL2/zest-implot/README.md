@@ -18,7 +18,7 @@ Run from the root of the Zest repository, as the font paths are relative to it.
 
 ## Zest Features Used
 
-- **ImGui Integration**: `zest_imgui_Initialise`, `zest_imgui_DarkStyle`
+- **ImGui Integration**: `zest_imgui_Initialise`, `zest_imgui_DarkStyle` via impl_imgui
 - **Font Texture**: `zest_imgui_RebuildFontTexture` for custom fonts
 - **Frame Graph**: `zest_BeginFrameGraph`, `zest_imgui_BeginPass`
 - **Swapchain**: `zest_ImportSwapchainResource`, `zest_ConnectSwapChainOutput`

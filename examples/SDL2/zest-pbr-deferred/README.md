@@ -23,12 +23,14 @@ Run from the root of the Zest repository, as the shader and texture paths are re
 - **Multiple Render Targets**: G-buffer with position, normal, albedo, material outputs
 - **Pipeline Templates**: G-buffer, lighting (fullscreen), skybox, and composite pipelines
 - **IBL Textures**: BRDF LUT, irradiance cubemap, prefiltered cubemap generation
-- **KTX Textures**: `zest_LoadKTX` for environment cubemap
-- **GLTF Loading**: Multiple mesh loading with `LoadGLTFScene`
 - **Instance Mesh Layer**: `zest_CreateInstanceMeshLayer` for instanced rendering
 - **Uniform Buffers**: View/projection and lights data
 - **Push Constants**: Material properties and texture indices
 - **Bindless Descriptors**: Cubemap and 2D texture indices
+
+### From zest-utilities.h - not part of the zest API, just used to share common functions between examples.
+- **KTX Textures**: `zest_LoadKTX` for environment cubemap
+- **GLTF Loading**: Multiple mesh loading with `LoadGLTFScene`
 
 ## Controls
 

@@ -18,14 +18,16 @@ Run from the root of the Zest repository, as the font and shader paths are relat
 
 ## Zest Features Used
 
-- **MSDF Font System**: `zest_CreateMSDF`, `zest_LoadMSDF`, `zest_SaveMSDF`
-- **Font Layer**: `zest_CreateFontLayer`, `zest_CreateFontResources`
-- **Font Rendering**: `zest_SetMSDFFontDrawing`, `zest_DrawMSDFText`
 - **Frame Graph**: Transfer pass for font layer upload, render pass for drawing
 - **Frame Graph Caching**: `zest_InitialiseCacheKey`, `zest_GetCachedFrameGraph`
 - **Transient Resources**: `zest_AddTransientLayerResource` for font layer
-- **ImGui Integration**: Parameter tweaking UI
+- **ImGui Integration**: Parameter tweaking UI via impl_imgui
 - **Timer System**: 60 FPS update loop for ImGui
+
+### From zest-utilities.h - not part of the zest API, just used to share common functions between examples.
+- **MSDF Font System**: `zest_CreateMSDF`, `zest_LoadMSDF`, `zest_SaveMSDF`
+- **Font Layer**: `zest_CreateFontLayer`, `zest_CreateFontResources`
+- **Font Rendering**: `zest_SetMSDFFontDrawing`, `zest_DrawMSDFText`
 
 ## Controls
 

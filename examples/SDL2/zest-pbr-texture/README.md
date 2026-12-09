@@ -19,15 +19,17 @@ Run from the root of the Zest repository, as the shader and texture paths are re
 ## Zest Features Used
 
 - **Frame Graph**: Transfer pass + render pass with depth buffer
-- **KTX Textures**: `zest_LoadKTX` for all PBR texture maps
 - **IBL Generation**: BRDF LUT, irradiance cubemap, prefiltered cubemap
 - **Pipeline Templates**: PBR texture pipeline and skybox pipeline
-- **GLTF Loading**: `LoadGLTFScene` for Cerberus gun model
 - **Instance Mesh Layer**: `zest_CreateInstanceMeshLayer`
 - **Push Constants**: All texture indices (albedo, normal, AO, metallic, roughness, IBL maps)
 - **Bindless Descriptors**: Multiple 2D textures and cubemaps
 - **Uniform Buffers**: View/projection and lighting parameters
-- **ImGui Integration**: Gamma and exposure controls
+- **ImGui Integration**: Gamma and exposure controls via impl_imgui
+
+### From zest-utilities.h - not part of the zest API, just used to share common functions between examples.
+- **KTX Textures**: `zest_LoadKTX` for all PBR texture maps
+- **GLTF Loading**: `LoadGLTFScene` for Cerberus gun model
 
 ## Controls
 

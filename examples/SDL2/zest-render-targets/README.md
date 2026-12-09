@@ -29,10 +29,12 @@ Run from the root of the Zest repository, as the font and shader paths are relat
 - **Transient Resources**: `zest_AddTransientImageResource` with mip levels for down/up targets
 - **Mip-Level Access**: `zest_GetTransientSampledMipBindlessIndexes` for per-mip bindless indices
 - **Storage Images**: Writing to specific mip levels via compute shaders
-- **MSDF Fonts**: `zest_CreateFontLayer`, `zest_DrawMSDFText`
 - **Fullscreen Pipeline**: `zest_SetPipelineDisableVertexInput` for composite pass
 - **Image Barriers**: `zest_cmd_InsertComputeImageBarrier` between mip dispatches
 - **Mip Copy**: `zest_cmd_CopyImageMip` to initialize upsampler from downsampler
+
+### From zest-utilities.h - not part of the zest API, just used to share common functions between examples.
+- **MSDF Fonts**: `zest_CreateFontLayer`, `zest_DrawMSDFText`
 
 ## Controls
 

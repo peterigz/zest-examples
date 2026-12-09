@@ -30,8 +30,10 @@ Run from the root of the Zest repository, as the shader, model and texture paths
 - **Instanced Mesh Layers** - Efficient instanced rendering of multiple tree copies
 - **Bindless Descriptors** - Push constants reference uniform buffers and textures by descriptor index
 - **Uniform Buffers** - View/projection matrices, cascade matrices, and fragment shader data
+- **ImGui Integration** - Uses impl_imgui for interactive controls for PCF, cascade visualization, and settings
+
+### From zest-utilities.h - not part of the zest API, just used to share common functions between examples.
 - **GLTF Loading** - Loads oak tree and terrain models via `zest_utilities.h`
-- **ImGui Integration** - Interactive controls for PCF, cascade visualization, and settings
 
 ## Controls
 

@@ -25,9 +25,7 @@ Run from the root of the Zest repository, as the shader, effect and font paths a
 ## Zest Features Used
 
 - **Billboard Rendering**: Custom billboard instance struct with UV packing, alignment, rotation
-- **TimelineFX Integration**: Multiple particle managers (game, background, title effects)
-- **MSDF Fonts**: `zest_CreateMSDF` for crisp score and UI text
-- **Image Atlases**: `zest_CreateImageAtlas` for sprite sheets
+- **TimelineFX Integration**: Multiple particle managers (game, background, title effects) via impl_timelinefx
 - **Frame Graph**: Transfer pass + multiple render passes (background, sprites, particles, fonts, ImGui)
 - **Frame Graph Caching**: `zest_InitialiseCacheKey` with game state flags
 - **Texture Arrays**: Particle sprites and color ramps
@@ -35,6 +33,10 @@ Run from the root of the Zest repository, as the shader, effect and font paths a
 - **Push Constants**: Texture and sampler indices for billboards
 - **Layer System**: `zest_CreateInstanceLayer` for sprite batching
 - **Camera Utilities**: `zest_CreateCamera` for 3D effect spawning
+
+### From zest-utilities.h - not part of the zest API, just used to share common functions between examples.
+- **MSDF Fonts**: `zest_CreateMSDF` for crisp score and UI text
+- **Image Atlases**: `zest_CreateImageAtlas` for sprite sheets
 
 ## Controls
 

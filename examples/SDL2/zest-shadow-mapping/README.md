@@ -22,12 +22,14 @@ Run from the root of the Zest repository, as the shader and model paths are rela
 - **Transient Resources**: `zest_AddTransientImageResource` for shadow map depth buffer
 - **Pipeline Templates**: Scene pipeline and shadow (depth-only) pipeline
 - **Depth Bias**: `zest_SetPipelineDepthBias` to reduce shadow acne
-- **GLTF Loading**: `LoadGLTFScene` for the Vulkan scene model
 - **Instance Mesh Layer**: `zest_CreateInstanceMeshLayer`
 - **Uniform Buffers**: View/projection and light space matrices
 - **Push Constants**: Shadow map index, sampler index, PCF enable flag
 - **Transient Image Access**: `zest_GetTransientSampledImageBindlessIndex`
 - **ImGui Integration**: Light FOV and PCF toggle controls
+
+### From zest-utilities.h - not part of the zest API, just used to share common functions between examples.
+- **GLTF Loading**: `LoadGLTFScene` for the Vulkan scene model
 
 ## Controls
 

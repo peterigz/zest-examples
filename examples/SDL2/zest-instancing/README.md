@@ -19,8 +19,6 @@ Run from the root of the Zest repository, as the shader, model and texture paths
 ## Zest Features Used
 
 - **Instance Mesh Layer**: `zest_CreateInstanceMeshLayer`, `zest_AddMeshToLayer`
-- **GLTF Loading**: Custom `LoadGLTFScene` for planet and rock meshes
-- **KTX Textures**: `zest_LoadKTX` for planet, rock array, and cubemap textures
 - **Bindless Descriptors**: Texture array (`zest_texture_array_binding`), cubemap (`zest_texture_cube_binding`)
 - **Pipeline Templates**: Custom vertex + instance attribute layouts
 - **Multiple Pipelines**: Rock, planet, and skybox with different configurations
@@ -28,6 +26,10 @@ Run from the root of the Zest repository, as the shader, model and texture paths
 - **Frame Graph**: Geometry pass with depth buffer
 - **Push Constants**: Texture indices passed to shaders
 - **Camera Controls**: Free-look with WASD movement
+
+### From zest-utilities.h - not part of the zest API, just used to share common functions between examples.
+- **GLTF Loading**: Custom `LoadGLTFScene` for planet and rock meshes
+- **KTX Textures**: `zest_LoadKTX` for planet, rock array, and cubemap textures
 
 ## Controls
 
