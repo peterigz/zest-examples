@@ -1,6 +1,7 @@
 #pragma once
 
 #include <zest.h>
+#include <zest_utilities.h>
 #include <timelinefx.h>
 
 //impl_timelinefx.c uses zest_utilities.h image loading, so define ZEST_IMAGES_IMPLEMENTATION where ZEST_IMPLEMENTATION is defined.

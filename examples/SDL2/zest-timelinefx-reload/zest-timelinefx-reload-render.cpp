@@ -35,6 +35,7 @@
 #define ZEST_IMAGES_IMPLEMENTATION
 #include <SDL.h>
 #include <zest.h>
+#include <zest_utilities.h>
 
 /* For tfx_push_constants_t and tfx_uniform_buffer_data_t only - the layouts the
    stock timelinefx shaders expect. impl_timelinefx.c itself is deliberately not

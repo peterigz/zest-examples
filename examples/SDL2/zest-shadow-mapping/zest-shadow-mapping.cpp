@@ -12,6 +12,7 @@
 #define ZEST_TEST_MODE
 #include "zest-shadow-mapping.h"
 #include "zest.h"
+#include "zest_utilities.h"
 #include "imgui_internal.h"
 #include "examples/Common/sdl_controls.cpp"
 #include "examples/Common/sdl_events.cpp"

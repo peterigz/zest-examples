@@ -11,6 +11,7 @@
 #define ZEST_IMAGES_IMPLEMENTATION
 #include <SDL.h>
 #include <zest.h>
+#include <zest_utilities.h>
 #include "imgui.h"
 #include "impl_imgui.h"
 #include "impl_timelinefx.h"

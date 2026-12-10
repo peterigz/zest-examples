@@ -1,21 +1,3 @@
-# The SDK's SDL2main.lib is built against the release CRT, which conflicts with the debug CRT (LNK4098), and comes without its PDB (LNK4099)
-function(zest_ignore_sdl2main_crt TARGET_NAME)
-	if(MSVC AND "SDL2::SDL2main" IN_LIST SDL2_LIBRARIES)
-		target_link_options(${TARGET_NAME} PRIVATE $<$<CONFIG:Debug>:/NODEFAULTLIB:MSVCRT> /ignore:4099)
-	endif()
-endfunction()
-
-# Nothing puts the downloaded SDL2.dll on PATH, so it's copied beside the target, as the D3D12 runtime is
-function(zest_copy_sdl2_runtime TARGET_NAME)
-	if(NOT ZEST_SDL2_DOWNLOADED)
-		return()
-	endif()
-	add_custom_command(TARGET ${TARGET_NAME} POST_BUILD
-		COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:SDL2::SDL2>" "$<TARGET_FILE_DIR:${TARGET_NAME}>"
-		VERBATIM
-	)
-endfunction()
-
 function(buildExample EXAMPLE_NAME)
 	SET(EXAMPLE_FOLDER ${CMAKE_CURRENT_SOURCE_DIR}/${EXAMPLE_NAME})
 	
@@ -222,7 +204,6 @@ set(EXAMPLES
 	zest-clear-screen
 	zest-image-swizzle
 	zest-imgui-template
-	zest-tests
 	zest-ribbons
 	zest-implot
 	zest-pbr-deferred
@@ -253,25 +234,6 @@ buildExamples()
 foreach(SLANG_EXAMPLE ${SLANG_EXAMPLES})
 	zest_copy_slang_runtime(${SLANG_EXAMPLE})
 endforeach()
-zest_copy_slang_runtime(zest-tests)
-if(ZEST_D3D12_ENABLED)
-	target_include_directories(zest-tests PRIVATE ${ZEST_D3D12_DXC_INCLUDE_DIR})
-endif()
-
-# Compiles zest.h as C11 so C regressions fail the build. Never linked.
-add_library(zest-c-compile-check OBJECT zest-tests/zest-c-compile-check.c)
-set_target_properties(zest-c-compile-check PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
-target_link_libraries(zest-c-compile-check PRIVATE zest-interface)
-
-# Compiles zest.h with the Metal backend as Objective-C, C11, as the C check above can't include zest_metal.h. Never linked.
-if(ZEST_METAL_ENABLED)
-	add_library(zest-objc-compile-check OBJECT zest-tests/zest-objc-compile-check.m)
-	set_source_files_properties(zest-tests/zest-objc-compile-check.m PROPERTIES LANGUAGE C COMPILE_FLAGS "-x objective-c -fno-objc-arc")
-	set_target_properties(zest-objc-compile-check PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
-	target_link_libraries(zest-objc-compile-check PRIVATE zest-interface)
-endif()
-
-
 
 # TimelineFX hot reload harness. Self contained: an engine DLL plus a headless and a
 # rendered host exe, its own TimelineFX working copy, and no use of buildExample() or

@@ -3,6 +3,7 @@
 #define ZEST_IMAGES_IMPLEMENTATION
 #include <GLFW/glfw3.h>
 #include <zest.h>
+#include <zest_utilities.h>
 #include "timelinefx.h"
 #include "impl_timelinefx.h"
 

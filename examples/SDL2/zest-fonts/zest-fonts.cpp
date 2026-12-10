@@ -16,6 +16,7 @@
 #include <imgui/misc/freetype/imgui_freetype.h>
 #include <imgui/backends/imgui_impl_sdl2.h>
 #include <zest.h>
+#include <zest_utilities.h>
 #include "examples/Common/sdl_events.cpp"
 #include "examples/Common/example_platform.h"
 

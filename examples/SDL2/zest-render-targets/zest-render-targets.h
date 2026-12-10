@@ -1,6 +1,7 @@
 #pragma once
 #include <SDL.h>
 #include <zest.h>
+#include <zest_utilities.h>
 #include "examples/Common/example_platform.h"
 
 struct BloomPushConstants {

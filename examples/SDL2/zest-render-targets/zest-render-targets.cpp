@@ -11,6 +11,7 @@
 #define ZEST_MSDF_IMPLEMENTATION
 #include "zest-render-targets.h"
 #include <zest.h>
+#include <zest_utilities.h>
 
 /*
 Example show how to do bloom/blur with down/up sampling in a compute shader rendering and reading from 

@@ -11,6 +11,7 @@
 #define ZEST_IMAGES_IMPLEMENTATION
 #include "zest-compute-example.h"
 #include <zest.h>
+#include <zest_utilities.h>
 #include "imgui_internal.h"
 #ifdef ZEST_ENABLE_SLANG
 #include "impl_slang.hpp"

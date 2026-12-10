@@ -12,6 +12,7 @@
 #define ZEST_MAX_FIF 2
 #include <SDL.h>
 #include <zest.h>
+#include <zest_utilities.h>
 #include "implementations/impl_imgui.h"
 #include "imgui/imgui.h"
 #include <imgui/misc/freetype/imgui_freetype.h>

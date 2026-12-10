@@ -11,6 +11,7 @@
 #define ZEST_ALL_UTILITIES_IMPLEMENTATION
 #include "zest-cascading-shadows.h"
 #include "zest.h"
+#include "zest_utilities.h"
 #include "imgui_internal.h"
 #include "examples/Common/sdl_controls.cpp"
 #include "examples/Common/sdl_events.cpp"

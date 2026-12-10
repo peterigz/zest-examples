@@ -12,6 +12,7 @@
 #define ZEST_IMAGES_IMPLEMENTATION
 #include "zest-ribbons.h"
 #include <zest.h>
+#include <zest_utilities.h>
 #include "imgui_internal.h"
 #include <cmath>
 #include "examples/Common/sdl_controls.cpp"

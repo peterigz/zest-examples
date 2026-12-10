@@ -11,6 +11,7 @@
 #define ZEST_ALL_UTILITIES_IMPLEMENTATION
 #include "zest-pbr-texture.h"
 #include "zest.h"
+#include "zest_utilities.h"
 #include "imgui_internal.h"
 #include "examples/Common/pbr_functions.cpp"
 #include "examples/Common/sdl_controls.cpp"

@@ -12,6 +12,7 @@
 #include <SDL.h>
 #include "zest-timelinefx-particle-techniques.h"
 #include "zest.h"
+#include "zest_utilities.h"
 #include "imgui_internal.h"
 #include "imgui_impl_sdl2.h"
 #include "examples/Common/sdl_controls.cpp"

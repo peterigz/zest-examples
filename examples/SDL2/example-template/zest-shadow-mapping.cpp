@@ -4,6 +4,7 @@
 #define ZEST_TEST_MODE
 #include "zest-shadow-mapping.h"
 #include "zest.h"
+#include "zest_utilities.h"
 #include "imgui_internal.h"
 
 void InitShadowMappingExample(ShadowMappingExample *app) {

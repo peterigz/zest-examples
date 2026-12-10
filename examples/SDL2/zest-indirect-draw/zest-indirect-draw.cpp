@@ -12,6 +12,7 @@
 #define ZEST_ALL_UTILITIES_IMPLEMENTATION
 #include "zest-indirect-draw.h"
 #include "zest.h"
+#include "zest_utilities.h"
 #include "imgui_internal.h"
 #include <random>
 #include "examples/Common/sdl_controls.cpp"

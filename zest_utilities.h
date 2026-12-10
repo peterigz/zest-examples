@@ -43,6 +43,7 @@ Helpers for creating simple mesh primitives with draw batch objects
 #endif
 
 #ifndef ZEST_UTILITIES_H
+#define ZEST_UTILITIES_H
 
 #ifdef __cplusplus
 extern "C" {
@@ -409,7 +410,8 @@ extern "C" {
 
 //Zest_ktx_helper_functions
 //End Zest_ktx_helper_functions
-#ifdef ZEST_KTX_IMPLEMENTATION
+#if defined(ZEST_KTX_IMPLEMENTATION) && !defined(ZEST__UTILITIES_KTX_DEFINED)
+#define ZEST__UTILITIES_KTX_DEFINED
 
 #define ZEST_IMAGES_IMPLEMENTATION
 
@@ -779,7 +781,8 @@ zest_image_handle zest_LoadKTX(zest_device device, const char *name, const char 
 #include <stdarg.h>
 #include <stdio.h>
 
-#if defined(ZEST_MSDF_IMPLEMENTATION) || defined(ZEST_IMAGES_IMPLEMENTATION)
+#if (defined(ZEST_MSDF_IMPLEMENTATION) || defined(ZEST_IMAGES_IMPLEMENTATION)) && !defined(ZEST__UTILITIES_STB_IMAGES_DEFINED)
+#define ZEST__UTILITIES_STB_IMAGES_DEFINED
 
 #define STB_RECT_PACK_IMPLEMENTATION
 #include "stb_rect_pack.h"
@@ -789,7 +792,8 @@ zest_image_handle zest_LoadKTX(zest_device device, const char *name, const char 
 
 #endif
 
-#ifdef ZEST_MSDF_IMPLEMENTATION
+#if defined(ZEST_MSDF_IMPLEMENTATION) && !defined(ZEST__UTILITIES_MSDF_DEFINED)
+#define ZEST__UTILITIES_MSDF_DEFINED
 
 #define STB_TRUETYPE_IMPLEMENTATION
 #include "stb_truetype.h"
@@ -1492,7 +1496,8 @@ void zest_FreeAtlasRegion(zest_atlas_region region) {
 */
 #endif
 
-#if defined(ZEST_MSDF_IMPLEMENTATION) || defined(ZEST_IMAGES_IMPLEMENTATION)
+#if (defined(ZEST_MSDF_IMPLEMENTATION) || defined(ZEST_IMAGES_IMPLEMENTATION)) && !defined(ZEST__UTILITIES_IMAGES_DEFINED)
+#define ZEST__UTILITIES_IMAGES_DEFINED
 
 zest_bitmap_t zest_CreateBitmap(int width, int height, zest_format format) {
     zest_bitmap_t bitmap = ZEST__ZERO_INIT(zest_bitmap_t);
@@ -2272,7 +2277,8 @@ void zest_BindImageCollectionToImage(zest_image_collection_t *collection, zest_u
 #endif
 
 //-- gltf_loader
-#ifdef ZEST_GLTF_LOADER
+#if defined(ZEST_GLTF_LOADER) && !defined(ZEST__UTILITIES_GLTF_DEFINED)
+#define ZEST__UTILITIES_GLTF_DEFINED
 
 #define CGLTF_IMPLEMENTATION
 #include "examples/libs/cgltf.h"
@@ -2619,7 +2625,8 @@ void zest_FreeGLTF(zest_gltf_t *model) {
 //End gltf_loader
 
 // Mesh_helpers
-#ifdef ZEST_MESH_HELPERS_IMPLEMENTATION
+#if defined(ZEST_MESH_HELPERS_IMPLEMENTATION) && !defined(ZEST__UTILITIES_MESH_DEFINED)
+#define ZEST__UTILITIES_MESH_DEFINED
 
 zest_mesh zest_NewStandardMesh(zest_context context) {
     return zest_NewMesh(context, sizeof(zest_vertex_t));

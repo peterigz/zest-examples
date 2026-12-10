@@ -11,6 +11,7 @@
 #define ZEST_IMAGES_IMPLEMENTATION
 #include "zest-sdl2-imgui-template.h"
 #include <zest.h>
+#include <zest_utilities.h>
 #include "imgui_internal.h"
 
 /*
