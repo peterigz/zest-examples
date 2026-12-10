@@ -92,6 +92,7 @@ if(SDL2_FOUND)
 		${RELOAD_DIR}
 		${CMAKE_SOURCE_DIR}
 		${CMAKE_SOURCE_DIR}/implementations
+		${ZEST_DIR}/implementations
 		${CMAKE_SOURCE_DIR}/examples/libs
 		${SDL2_INCLUDE_DIRS}
 	)

@@ -1,19 +1,22 @@
 function(buildExample EXAMPLE_NAME)
 	SET(EXAMPLE_FOLDER ${CMAKE_CURRENT_SOURCE_DIR}/${EXAMPLE_NAME})
 	
+	include_directories(${CMAKE_SOURCE_DIR})
 	include_directories(${CMAKE_SOURCE_DIR}/submodules/)
 	include_directories(${CMAKE_SOURCE_DIR}/submodules/imgui)
 	include_directories(${CMAKE_SOURCE_DIR}/submodules/imgui/backends)
 	include_directories(${CMAKE_SOURCE_DIR}/submodules/imgui_test_engine/)
 	include_directories(${CMAKE_SOURCE_DIR}/submodules/imgui_test_engine/imgui_test_engine)
 	include_directories(${CMAKE_SOURCE_DIR}/submodules/imgui_test_engine/imgui_test_suite)
-	include_directories(${CMAKE_SOURCE_DIR}/implementations) 
+	include_directories(${CMAKE_SOURCE_DIR}/implementations)
+	include_directories(${ZEST_DIR}/implementations)
 	include_directories(${CMAKE_SOURCE_DIR}/examples/libs)
 	
 	SET(IMGUI ${CMAKE_SOURCE_DIR}/submodules/imgui/)
 	SET(IMGUI_TEST_ENGINE ${CMAKE_SOURCE_DIR}/submodules/imgui_test_engine/imgui_test_engine/)
 	SET(IMGUI_TEST_SUITE ${CMAKE_SOURCE_DIR}/submodules/imgui_test_engine/imgui_test_suite/)
-	SET(IMPLEMENTATIONS ${CMAKE_SOURCE_DIR}/implementations/)
+	SET(LOCAL_IMPLEMENTATIONS ${CMAKE_SOURCE_DIR}/implementations/)
+	SET(ZEST_IMPLEMENTATIONS ${ZEST_DIR}/implementations/)
 	SET(TIMELINEFX ${CMAKE_SOURCE_DIR}/submodules/timelinefxlib/)
 
 	file(GLOB SOURCE 
@@ -71,8 +74,8 @@ function(buildExample EXAMPLE_NAME)
 
 	if(${EXAMPLE_NAME} STREQUAL "zest-compute-example")
 		file(GLOB IMPLEMENTATIONS_SOURCE
-			${IMPLEMENTATIONS}impl_imgui.cpp
-			${IMPLEMENTATIONS}impl_slang.hpp
+			${ZEST_IMPLEMENTATIONS}impl_imgui.cpp
+			${ZEST_IMPLEMENTATIONS}impl_slang.hpp
 		)
 		source_group("ImGui" FILES ${IMGUI_SOURCE})
 	elseif(${EXAMPLE_NAME} STREQUAL "zest-vaders" OR
@@ -84,9 +87,9 @@ function(buildExample EXAMPLE_NAME)
 			${TIMELINEFX}timelinefx.cpp
 		)
 		file(GLOB IMPLEMENTATIONS_SOURCE
-			${IMPLEMENTATIONS}impl_imgui.cpp
-			${IMPLEMENTATIONS}impl_timelinefx.c
-			${IMPLEMENTATIONS}impl_slang.hpp
+			${ZEST_IMPLEMENTATIONS}impl_imgui.cpp
+			${LOCAL_IMPLEMENTATIONS}impl_timelinefx.c
+			${ZEST_IMPLEMENTATIONS}impl_slang.hpp
 		)
 		# Compiled at run time by examples/Common/timelinefx_shaders.h
 		list(APPEND SHADERS ${TIMELINEFX}Shaders/timelinefx.slang)
@@ -105,7 +108,7 @@ function(buildExample EXAMPLE_NAME)
 		${EXAMPLE_NAME} STREQUAL "zest-pbr-deferred")
 		SET(TIMELINEFX_SOURCE "")
 		file(GLOB IMPLEMENTATIONS_SOURCE
-			${IMPLEMENTATIONS}impl_imgui.cpp
+			${ZEST_IMPLEMENTATIONS}impl_imgui.cpp
 		)
 		source_group("ImGui" FILES ${IMGUI_SOURCE})
 	elseif(${EXAMPLE_NAME} STREQUAL "zest-timelinefx-c")
@@ -114,7 +117,7 @@ function(buildExample EXAMPLE_NAME)
 			${TIMELINEFX}timelinefx.cpp
 		)
 		file(GLOB IMPLEMENTATIONS_SOURCE
-			${IMPLEMENTATIONS}impl_timelinefx.c
+			${LOCAL_IMPLEMENTATIONS}impl_timelinefx.c
 		)
 		SET(IMGUI_SOURCE "")
 	else()

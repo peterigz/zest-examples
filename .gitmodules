@@ -11,3 +11,6 @@
 [submodule "submodules/freetype"]
 	path = submodules/freetype
 	url = https://github.com/freetype/freetype.git
+[submodule "submodules/zest"]
+	path = submodules/zest
+	url = https://github.com/peterigz/zest.git
