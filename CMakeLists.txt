@@ -18,12 +18,6 @@ if(NOT EXISTS "${ZEST_DIR}/CMakeLists.txt")
 endif()
 
 add_subdirectory("${ZEST_DIR}" "${CMAKE_BINARY_DIR}/zest")
-
-# Populate Zest's backend variables in this directory scope for example targets and helper functions
-include("${ZEST_DIR}/cmake/ZestSlang.cmake")
-include("${ZEST_DIR}/cmake/ZestD3D12.cmake")
-include("${ZEST_DIR}/cmake/ZestVulkan.cmake")
-include("${ZEST_DIR}/cmake/ZestMetal.cmake")
 include("${ZEST_DIR}/cmake/ZestSDL2.cmake")
 
 function(buildExamples)
