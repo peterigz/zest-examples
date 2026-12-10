@@ -70,5 +70,6 @@ jobs:
       - name: Configure
         run: cmake -B build -G "${{ matrix.generator }}" ${{ matrix.cmake_args }}
 
+      # Cap parallelism: Unix Makefiles turns bare --parallel into unbounded make -j, which OOMs the runner across 16+ examples
       - name: Build
-        run: cmake --build build --config ${{ matrix.config || 'Release' }} --parallel
+        run: cmake --build build --config ${{ matrix.config || 'Release' }} --parallel 4
