@@ -5,12 +5,11 @@ Demonstrates bloom/blur effects using compute shader down/up sampling with multi
 ## What It Does
 
 Implements a bloom post-processing effect:
-1. Render MSDF text to a transient render target
-2. Downsample through mip chain using compute shader
-3. Upsample back up, blending with downsampled mips
-4. Composite the bloom result with the original
+1. Render MSDF text to a 1-mip HDR scene render target
+2. Downsample and upsample through half-resolution mip chains in a single compute pass
+3. Composite the scene and half-resolution bloom onto the swapchain
 
-The effect is controlled by mouse position (X = threshold, Y = knee).
+The bloom strength is controlled by mouse X position.
 
 ## Running
 
@@ -24,19 +23,17 @@ Run from the root of the Zest repository, as the font and shader paths are relat
 
 ## Zest Features Used
 
-- **Frame Graph**: Multi-pass with transfer, render, compute (downsample), compute (upsample), composite
+- **Frame Graph**: Multi-pass with transfer, render, compute (bloom downsample and upsample), composite
 - **Compute Shaders**: `zest_CreateCompute` for downsampler and upsampler
-- **Transient Resources**: `zest_AddTransientImageResource` with mip levels for down/up targets
+- **Transient Resources**: `zest_AddTransientImageResource` for the HDR scene and half-resolution bloom mip chains
 - **Mip-Level Access**: `zest_GetTransientSampledMipBindlessIndexes` for per-mip bindless indices
 - **Storage Images**: Writing to specific mip levels via compute shaders
 - **Fullscreen Pipeline**: `zest_SetPipelineDisableVertexInput` for composite pass
 - **Image Barriers**: `zest_cmd_InsertComputeImageBarrier` between mip dispatches
-- **Mip Copy**: `zest_cmd_CopyImageMip` to initialize upsampler from downsampler
 
 ### From zest-utilities.h - not part of the zest API, just used to share common functions between examples.
 - **MSDF Fonts**: `zest_CreateFontLayer`, `zest_DrawMSDFText`
 
 ## Controls
 
-- **Mouse X**: Adjust bloom threshold
-- **Mouse Y**: Adjust bloom knee
+- **Mouse X**: Adjust bloom strength

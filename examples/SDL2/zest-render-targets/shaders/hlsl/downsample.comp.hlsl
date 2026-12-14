@@ -1,67 +1,39 @@
 cbuffer zest_push : register(b0, space0) {
 	uint storage_image_index;
-	uint src_mip_index;
-	uint downsampler_mip_index;
+	uint source_mip_index;
+	uint downsample_mip_index;
 	uint sampler_index;
+	uint destination_width;
+	uint destination_height;
+	float destination_texel_size_x;
+	float destination_texel_size_y;
+	float filter_offset_x;
+	float filter_offset_y;
+	uint padding0;
+	uint padding1;
 };
 
 SamplerState zest_samplers[] : register(s0, space100);
 Texture2D zest_textures[] : register(t0, space101);
 RWTexture2D<float4> zest_images[] : register(u0, space106);
 
-//Compute has no derivatives, so the source is read at its only mip
-float3 sample_source(float2 uv) {
-	return zest_textures[NonUniformResourceIndex(src_mip_index)].SampleLevel(zest_samplers[NonUniformResourceIndex(sampler_index)], uv, 0).rgb;
-}
-
 [numthreads(8, 8, 1)]
 void main(uint3 thread_id : SV_DispatchThreadID) {
-	int2 pixel_coords = int2(thread_id.xy);
-
-	//Get the dimensions of the image we are writing to (the destination mip)
-	uint image_width;
-	uint image_height;
-	zest_images[NonUniformResourceIndex(storage_image_index)].GetDimensions(image_width, image_height);
-	int2 image_dims = int2(image_width, image_height);
-
-	//Bounds check to terminate extra threads
-	if (pixel_coords.x >= image_dims.x || pixel_coords.y >= image_dims.y) {
+	if (thread_id.x >= destination_width || thread_id.y >= destination_height) {
 		return;
 	}
 
-	//The source mip is one level larger than the destination
-	int2 src_dims = image_dims * 2;
-	float2 src_texel_size = 1.0 / float2(src_dims);
-	float x = src_texel_size.x;
-	float y = src_texel_size.y;
+	float2 uv = (float2(thread_id.xy) + 0.5) * float2(destination_texel_size_x, destination_texel_size_y);
+	float2 offset = float2(filter_offset_x, filter_offset_y);
+	Texture2D source_texture = zest_textures[source_mip_index];
+	SamplerState linear_sampler = zest_samplers[sampler_index];
 
-	//Calculate the UV in the source texture that corresponds to the current pixel in the destination texture
-	float2 uv = (float2(pixel_coords) + 0.5) / float2(image_dims);
+	//5-tap Dual Kawase downsample (energy-preserving: 0.5 + 4 * 0.125 = 1.0)
+	float3 color = source_texture.SampleLevel(linear_sampler, uv, 0).rgb * 0.5;
+	color += source_texture.SampleLevel(linear_sampler, uv + float2(-offset.x, -offset.y), 0).rgb * 0.125;
+	color += source_texture.SampleLevel(linear_sampler, uv + float2( offset.x, -offset.y), 0).rgb * 0.125;
+	color += source_texture.SampleLevel(linear_sampler, uv + float2(-offset.x,  offset.y), 0).rgb * 0.125;
+	color += source_texture.SampleLevel(linear_sampler, uv + float2( offset.x,  offset.y), 0).rgb * 0.125;
 
-	//Take 13 samples from the source texture around the calculated UV
-	float3 a = sample_source(float2(uv.x - 2 * x, uv.y + 2 * y));
-	float3 b = sample_source(float2(uv.x,         uv.y + 2 * y));
-	float3 c = sample_source(float2(uv.x + 2 * x, uv.y + 2 * y));
-
-	float3 d = sample_source(float2(uv.x - 2 * x, uv.y));
-	float3 e = sample_source(float2(uv.x,         uv.y));
-	float3 f = sample_source(float2(uv.x + 2 * x, uv.y));
-
-	float3 g = sample_source(float2(uv.x - 2 * x, uv.y - 2 * y));
-	float3 h = sample_source(float2(uv.x,         uv.y - 2 * y));
-	float3 i = sample_source(float2(uv.x + 2 * x, uv.y - 2 * y));
-
-	float3 j = sample_source(float2(uv.x - x, uv.y + y));
-	float3 k = sample_source(float2(uv.x + x, uv.y + y));
-	float3 l = sample_source(float2(uv.x - x, uv.y - y));
-	float3 m = sample_source(float2(uv.x + x, uv.y - y));
-
-	//The weights sum to 0.125 * 5 + 0.03125 * 4 + 0.0625 * 4 = 1, so the downsample preserves energy
-	float3 downsample = e * 0.125;
-	downsample += (a + c + g + i) * 0.03125;
-	downsample += (b + d + f + h) * 0.0625;
-	downsample += (j + k + l + m) * 0.125;
-
-	//Write the final color to the destination mip level
-	zest_images[NonUniformResourceIndex(storage_image_index)][pixel_coords] = float4(downsample, 1.0);
+	zest_images[storage_image_index][int2(thread_id.xy)] = float4(color, 1.0);
 }

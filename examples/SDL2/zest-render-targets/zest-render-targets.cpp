@@ -32,14 +32,13 @@ void InitExample(render_target_app_t *example) {
 	zest_shader_handle downsampler_shader = zest_CreateShaderFromFile(example->device, ExampleShaderPath(example->device, shader_folder, "downsample.comp", path, sizeof(path)), "downsample_comp.spv", zest_compute_shader, NULL, 1);
 	zest_shader_handle upsampler_shader = zest_CreateShaderFromFile(example->device, ExampleShaderPath(example->device, shader_folder, "upsample.comp", path, sizeof(path)), "upsample_comp.spv", zest_compute_shader, NULL, 1);
 	zest_shader_handle fullscreen_vert = zest_CreateShaderFromFile(example->device, ExampleShaderPath(example->device, shader_folder, "fullscreen.vert", path, sizeof(path)), "fullscreen_vert.spv", zest_vertex_shader, NULL, 1);
-	zest_shader_handle composite_bloom = zest_CreateShaderFromFile(example->device, ExampleShaderPath(example->device, shader_folder, "composite_bloom.frag", path, sizeof(path)), "composite_bloom_vert.spv", zest_fragment_shader, NULL, 1);
+	zest_shader_handle composite_bloom = zest_CreateShaderFromFile(example->device, ExampleShaderPath(example->device, shader_folder, "composite_bloom.frag", path, sizeof(path)), "composite_bloom_frag.spv", zest_fragment_shader, NULL, 1);
 
-	//Composite pipeline - fullscreen pass that blends base and bloom images together.
-	//No vertex input needed; the vertex shader generates a fullscreen triangle.
-    example->composite_pipeline = zest_CreatePipelineTemplate(example->device, "pipeline_pass_through");
+	//Composite pipeline - fullscreen opaque pass combining background, scene, and half-resolution bloom
+	example->composite_pipeline = zest_CreatePipelineTemplate(example->device, "pipeline_pass_through");
 	zest_SetPipelineVertShader(example->composite_pipeline, fullscreen_vert);
 	zest_SetPipelineFragShader(example->composite_pipeline, composite_bloom);
-    zest_SetPipelineBlend(example->composite_pipeline, zest_AdditiveBlendState());
+	zest_SetPipelineBlend(example->composite_pipeline, zest_BlendStateOpaque());
 	zest_SetPipelineDisableVertexInput(example->composite_pipeline);
 
 	//Load or generate an MSDF font for rendering text
@@ -62,131 +61,148 @@ void InitExample(render_target_app_t *example) {
 	example->upsampler_compute = zest_CreateCompute(example->device, "Upsampler Compute", upsampler_shader);
 }
 
-//Final composite pass - draws a fullscreen triangle that samples both the base (downsampled)
-//and bloom (upsampled) images, blending them together with additive blending.
+//Final composite pass - samples the full-resolution scene and half-resolution bloom mip 0 onto the swapchain
 void zest_DrawRenderTarget(zest_command_list command_list, void *user_data) {
-    render_target_app_t *example = (render_target_app_t*)user_data;
-	zest_resource_node downsampler = zest_GetPassInputResource(command_list, "Downsampler");
-	zest_resource_node render_target = zest_GetPassInputResource(command_list, "Upsampler");
+	render_target_app_t *example = (render_target_app_t *)user_data;
+	zest_resource_node scene_target = zest_GetPassInputResource(command_list, "Scene");
+	zest_resource_node bloom_target = zest_GetPassInputResource(command_list, "Bloom Upsample");
 
-	//Get bindless descriptor indices for both render targets to pass to the shader
-	zest_uint up_bindless_index = zest_GetTransientSampledImageBindlessIndex(command_list, render_target, zest_texture_2d_binding);
-	zest_uint down_bindless_index = zest_GetTransientSampledImageBindlessIndex(command_list, downsampler, zest_texture_2d_binding);
+	zest_uint base_bindless_index = zest_GetTransientSampledImageBindlessIndex(command_list, scene_target, zest_texture_2d_binding);
+	zest_uint bloom_bindless_index = zest_GetTransientSampledImageBindlessIndex(command_list, bloom_target, zest_texture_2d_binding);
 
 	zest_cmd_SetScreenSizedViewport(command_list, 0.f, 1.f);
 
 	zest_pipeline pipeline = zest_GetPipeline(example->composite_pipeline, command_list);
 	zest_cmd_BindPipeline(command_list, pipeline);
 
-	CompositePushConstants push;
-	push.base_index = down_bindless_index;
-	push.bloom_index = up_bindless_index;
-	push.bloom_alpha = example->bloom_settings.threshold;
+	CompositePushConstants push = {};
+	push.base_index = base_bindless_index;
+	push.bloom_index = bloom_bindless_index;
 	push.sampler_index = example->sampler_index;
+	push.bloom_strength = example->bloom_strength;
+	push.background_color[0] = 0.f;
+	push.background_color[1] = .1f;
+	push.background_color[2] = .2f;
+	push.background_color[3] = 1.f;
 
 	zest_cmd_SendPushConstants(command_list, &push, sizeof(CompositePushConstants));
 
 	//Draw fullscreen triangle (3 vertices, no vertex buffer needed)
 	zest_cmd_Draw(command_list, 3, 1, 0, 0);
-
 }
 
-//Progressively downsample the image through mip levels.
-//Each dispatch reads from the previous mip and writes to the next smaller mip,
-//with barriers between each level to ensure the write completes before the next read.
-void zest_DownsampleCompute(zest_command_list command_list, void* user_data) {
-	render_target_app_t* example = (render_target_app_t*)user_data;
-	zest_resource_node downsampler_target = zest_GetPassInputResource(command_list, "Downsampler");
-
-	//Each mip level gets its own bindless index for reading (sampled) and writing (storage)
-	zest_uint* sampler_mip_indices = zest_GetTransientSampledMipBindlessIndexes(command_list, downsampler_target, zest_texture_2d_binding);
-	zest_uint* storage_mip_indices = zest_GetTransientSampledMipBindlessIndexes(command_list, downsampler_target, zest_storage_image_binding);
-
-	BloomPushConstants push = { 0 };
-
-	zest_uint current_width = zest_GetResourceWidth(downsampler_target);
-	zest_uint current_height = zest_GetResourceHeight(downsampler_target);
-
-	const zest_uint local_size_x = 8;
-	const zest_uint local_size_y = 8;
-
-	zest_compute downsampler_compute = zest_GetCompute(example->downsampler_compute);
-
-	zest_cmd_BindComputePipeline(command_list, downsampler_compute);
-	push.sampler_index = example->sampler_index;
-
-	//Iterate from mip 1 to the smallest mip, halving resolution each step
-	zest_uint mip_levels = zest_GetResourceMipLevels(downsampler_target);
-	for (zest_uint mip_index = 1; mip_index != mip_levels; ++mip_index) {
-		zest_BeginGPUProfile(command_list, "Downsampler Mip %i", mip_index);
-		push.src_mip_index = sampler_mip_indices[mip_index - 1];
-		push.storage_image_index = storage_mip_indices[mip_index];
-
-		zest_uint group_count_x = (current_width + local_size_x - 1) / local_size_x;
-		zest_uint group_count_y = (current_height + local_size_y - 1) / local_size_y;
-
-		current_width = ZEST__MAX(1u, current_width >> 1);
-		current_height = ZEST__MAX(1u, current_height >> 1);
-
-		zest_cmd_SendPushConstants(command_list, &push, sizeof(BloomPushConstants));
-
-		zest_cmd_DispatchCompute(command_list, group_count_x, group_count_y, 1);
-		if (mip_index < mip_levels - 1) {
-			//Barrier ensures this mip write is visible before the next level reads it
-			zest_cmd_InsertComputeImageBarrier(command_list, downsampler_target, mip_index);
-		}
-		zest_EndGPUProfile(command_list);
-	}
-}
-
-//Progressively upsample from the smallest mip back to full resolution.
-//Starts by copying the smallest downsampled mip, then blends each level back up,
-//combining with the corresponding downsample mip for detail preservation.
-void zest_UpsampleCompute(zest_command_list command_list, void *user_data) {
+//Single-pass bloom compute: downsamples the scene through a half-resolution mip chain, then upsamples back to half resolution
+void zest_BloomCompute(zest_command_list command_list, void *user_data) {
 	render_target_app_t *example = (render_target_app_t *)user_data;
-	zest_resource_node upsampler_target = zest_GetPassOutputResource(command_list, "Upsampler");
-	zest_resource_node downsampler_target = zest_GetPassInputResource(command_list, "Downsampler");
-
-	zest_uint *sampler_mip_indices = zest_GetTransientSampledMipBindlessIndexes(command_list, upsampler_target, zest_texture_2d_binding);
-	zest_uint *storage_mip_indices = zest_GetTransientSampledMipBindlessIndexes(command_list, upsampler_target, zest_storage_image_binding);
-	zest_uint *downsampler_mip_indices = zest_GetTransientSampledMipBindlessIndexes(command_list, downsampler_target, zest_texture_2d_binding);
-
-	BloomPushConstants push = { 0 };
+	zest_resource_node scene_target = zest_GetPassInputResource(command_list, "Scene");
+	zest_resource_node downsample_target = zest_GetPassInputResource(command_list, "Bloom Downsample");
+	zest_resource_node upsample_target = zest_GetPassOutputResource(command_list, "Bloom Upsample");
 
 	const zest_uint local_size_x = 8;
 	const zest_uint local_size_y = 8;
 
-	zest_uint mip_levels = zest_GetResourceMipLevels(upsampler_target);
-	zest_uint mip_to_blit = mip_levels - 1;
+	zest_uint scene_bindless_index = zest_GetTransientSampledImageBindlessIndex(command_list, scene_target, zest_texture_2d_binding);
+	zest_uint scene_width = zest_GetResourceWidth(scene_target);
+	zest_uint scene_height = zest_GetResourceHeight(scene_target);
 
-	//Seed the upsampler with the smallest downsampled mip as the starting point
-	zest_cmd_CopyImageMip(command_list, downsampler_target, upsampler_target, mip_to_blit, zest_shader_compute_stage);
+	zest_uint bloom_width = zest_GetResourceWidth(downsample_target);
+	zest_uint bloom_height = zest_GetResourceHeight(downsample_target);
+	zest_uint downsample_mip_levels = zest_GetResourceMipLevels(downsample_target);
+	zest_uint upsample_mip_levels = zest_GetResourceMipLevels(upsample_target);
 
-	zest_compute upsampler_compute = zest_GetCompute(example->upsampler_compute);
+	zest_compute downsample_compute = zest_GetCompute(example->downsampler_compute);
+	zest_cmd_BindComputePipeline(command_list, downsample_compute);
 
-	zest_cmd_BindComputePipeline(command_list, upsampler_compute);
-
-	zest_uint resource_width = zest_GetResourceWidth(upsampler_target);
-	zest_uint resource_height = zest_GetResourceHeight(upsampler_target);
+	BloomPushConstants push = {};
 	push.sampler_index = example->sampler_index;
 
-	//Walk back up from smallest to largest mip, doubling resolution each step
-	for (int mip_index = mip_levels - 2; mip_index >= 0; --mip_index) {
-		zest_BeginGPUProfile(command_list, "Upsampler Mip %i", mip_index);
-		zest_uint current_width = ZEST__MAX(1u, resource_width >> mip_index);
-		zest_uint current_height = ZEST__MAX(1u, resource_height >> mip_index);
-		push.src_mip_index = sampler_mip_indices[mip_index + 1];
-		push.storage_image_index = storage_mip_indices[mip_index];
-		push.downsampler_mip_index = downsampler_mip_indices[mip_index + 1];
+	if (downsample_mip_levels == 1) {
+		//Window is too small for a mip chain, so downsample straight into the upsample output
+		push.source_mip_index = scene_bindless_index;
+		push.storage_image_index = zest_GetTransientSampledImageBindlessIndex(command_list, upsample_target, zest_storage_image_binding);
+		push.destination_width = bloom_width;
+		push.destination_height = bloom_height;
+		push.destination_texel_size_x = 1.f / (float)bloom_width;
+		push.destination_texel_size_y = 1.f / (float)bloom_height;
+		push.filter_offset_x = 1.f / (float)scene_width;
+		push.filter_offset_y = 1.f / (float)scene_height;
+		zest_cmd_SendPushConstants(command_list, &push, sizeof(BloomPushConstants));
+		zest_cmd_DispatchCompute(command_list, (bloom_width + local_size_x - 1) / local_size_x, (bloom_height + local_size_y - 1) / local_size_y, 1);
+		return;
+	}
 
-		zest_uint group_count_x = (current_width + local_size_x - 1) / local_size_x;
-		zest_uint group_count_y = (current_height + local_size_y - 1) / local_size_y;
+	zest_uint *downsample_sampler_indices = zest_GetTransientSampledMipBindlessIndexes(command_list, downsample_target, zest_texture_2d_binding);
+	zest_uint *downsample_storage_indices = zest_GetTransientSampledMipBindlessIndexes(command_list, downsample_target, zest_storage_image_binding);
+
+	zest_uint upsample_single_storage_index = 0;
+	zest_uint *upsample_sampler_indices = NULL;
+	zest_uint *upsample_storage_indices = NULL;
+	if (upsample_mip_levels > 1) {
+		upsample_sampler_indices = zest_GetTransientSampledMipBindlessIndexes(command_list, upsample_target, zest_texture_2d_binding);
+		upsample_storage_indices = zest_GetTransientSampledMipBindlessIndexes(command_list, upsample_target, zest_storage_image_binding);
+	} else {
+		upsample_single_storage_index = zest_GetTransientSampledImageBindlessIndex(command_list, upsample_target, zest_storage_image_binding);
+		upsample_storage_indices = &upsample_single_storage_index;
+	}
+
+	zest_uint source_width = scene_width;
+	zest_uint source_height = scene_height;
+	for (zest_uint mip_index = 0; mip_index != downsample_mip_levels; ++mip_index) {
+		zest_uint destination_width = ZEST__MAX(1u, bloom_width >> mip_index);
+		zest_uint destination_height = ZEST__MAX(1u, bloom_height >> mip_index);
+
+		zest_BeginGPUProfile(command_list, "Downsample Mip %u", mip_index);
+		push.source_mip_index = mip_index == 0 ? scene_bindless_index : downsample_sampler_indices[mip_index - 1];
+		push.storage_image_index = downsample_storage_indices[mip_index];
+		push.destination_width = destination_width;
+		push.destination_height = destination_height;
+		push.destination_texel_size_x = 1.f / (float)destination_width;
+		push.destination_texel_size_y = 1.f / (float)destination_height;
+		push.filter_offset_x = 1.f / (float)source_width;
+		push.filter_offset_y = 1.f / (float)source_height;
+
+		zest_uint group_count_x = (destination_width + local_size_x - 1) / local_size_x;
+		zest_uint group_count_y = (destination_height + local_size_y - 1) / local_size_y;
 
 		zest_cmd_SendPushConstants(command_list, &push, sizeof(BloomPushConstants));
+		zest_cmd_DispatchCompute(command_list, group_count_x, group_count_y, 1);
+		//Every downsampled mip is sampled later by either the next downsample mip or the upsample chain
+		zest_cmd_InsertComputeImageBarrier(command_list, downsample_target, mip_index);
+		zest_EndGPUProfile(command_list);
 
+		source_width = destination_width;
+		source_height = destination_height;
+	}
+
+	zest_compute upsample_compute = zest_GetCompute(example->upsampler_compute);
+	zest_cmd_BindComputePipeline(command_list, upsample_compute);
+
+	zest_uint deepest_upsample_mip = downsample_mip_levels - 2;
+	for (int mip_index = (int)deepest_upsample_mip; mip_index >= 0; --mip_index) {
+		zest_uint destination_width = ZEST__MAX(1u, bloom_width >> mip_index);
+		zest_uint destination_height = ZEST__MAX(1u, bloom_height >> mip_index);
+		zest_uint upsample_source_width = ZEST__MAX(1u, bloom_width >> (mip_index + 1));
+		zest_uint upsample_source_height = ZEST__MAX(1u, bloom_height >> (mip_index + 1));
+
+		zest_BeginGPUProfile(command_list, "Upsample Mip %i", mip_index);
+		//The first upsample reads the smallest downsampled mip directly, avoiding a mip copy
+		push.source_mip_index = (zest_uint)mip_index == deepest_upsample_mip ? downsample_sampler_indices[mip_index + 1] : upsample_sampler_indices[mip_index + 1];
+		push.storage_image_index = upsample_storage_indices[mip_index];
+		push.downsample_mip_index = downsample_sampler_indices[mip_index];
+		push.destination_width = destination_width;
+		push.destination_height = destination_height;
+		push.destination_texel_size_x = 1.f / (float)destination_width;
+		push.destination_texel_size_y = 1.f / (float)destination_height;
+		push.filter_offset_x = .5f / (float)upsample_source_width;
+		push.filter_offset_y = .5f / (float)upsample_source_height;
+
+		zest_uint group_count_x = (destination_width + local_size_x - 1) / local_size_x;
+		zest_uint group_count_y = (destination_height + local_size_y - 1) / local_size_y;
+
+		zest_cmd_SendPushConstants(command_list, &push, sizeof(BloomPushConstants));
 		zest_cmd_DispatchCompute(command_list, group_count_x, group_count_y, 1);
 		if (mip_index > 0) {
-			zest_cmd_InsertComputeImageBarrier(command_list, upsampler_target, mip_index);
+			zest_cmd_InsertComputeImageBarrier(command_list, upsample_target, (zest_uint)mip_index);
 		}
 		zest_EndGPUProfile(command_list);
 	}
@@ -251,14 +267,9 @@ void Mainloop(render_target_app_t *example) {
 
 		if (zest_BeginFrame(example->context)) {
 
-			//Mouse X controls bloom threshold, mouse Y controls knee (soft transition width)
-			float threshold = (float)example->mouse_x / zest_ScreenWidthf(example->context);
-			float knee = (float)example->mouse_y / zest_ScreenHeightf(example->context);
-			knee = ZEST__CLAMP(knee, 0.f, 1.f) * .5f;
-			threshold = ZEST__CLAMP(threshold, 0.f, 2.f);
-
-			example->bloom_settings.threshold = threshold;
-			example->bloom_settings.knee = knee;
+			//Mouse X controls bloom strength
+			float bloom_strength = (float)example->mouse_x / zest_ScreenWidthf(example->context);
+			example->bloom_strength = ZEST__CLAMP(bloom_strength, 0.f, 2.f);
 
 			//Draw some colored text lines to demonstrate the bloom effect on rendered content
 			zest_SetMSDFFontDrawing(font_layer, &example->font, &example->font_resources);
@@ -271,20 +282,46 @@ void Mainloop(render_target_app_t *example) {
 			zest_SetLayerColor(font_layer, 255, 50, 50, 255);
 			zest_DrawMSDFText(font_layer, zest_ScreenWidth(example->context) * .5f, zest_ScreenHeightf(example->context) * .75f, .5f, .5f, 1.f, 0.f, "FPS: %u", fps);
 
-			//HDR render target with 7 mip levels for the bloom down/up sample chain
-			zest_image_resource_info_t image_info = {
+			zest_uint screen_width = zest_ScreenWidth(example->context);
+			zest_uint screen_height = zest_ScreenHeight(example->context);
+			zest_uint bloom_width = ZEST__MAX(1u, screen_width >> 1);
+			zest_uint bloom_height = ZEST__MAX(1u, screen_height >> 1);
+			zest_uint max_mip_levels = 1;
+			zest_uint max_dimension = ZEST__MAX(bloom_width, bloom_height);
+			while (max_dimension > 1) {
+				max_dimension >>= 1;
+				++max_mip_levels;
+			}
+			zest_uint bloom_mip_levels = ZEST__MIN(6u, max_mip_levels);
+			zest_uint bloom_upsample_mip_levels = ZEST__MAX(1u, bloom_mip_levels - 1);
+
+			//1-mip HDR scene target plus half-resolution bloom mip pyramids
+			zest_image_resource_info_t scene_info = {
 				zest_format_r16g16b16a16_sfloat,
-				zest_resource_usage_hint_copyable,
-				zest_ScreenWidth(example->context),
-				zest_ScreenHeight(example->context),
-				7
+				zest_resource_usage_hint_none,
+				screen_width,
+				screen_height,
+				1
+			};
+			zest_image_resource_info_t bloom_downsample_info = {
+				zest_format_r16g16b16a16_sfloat,
+				zest_resource_usage_hint_none,
+				bloom_width,
+				bloom_height,
+				bloom_mip_levels
+			};
+			zest_image_resource_info_t bloom_upsample_info = {
+				zest_format_r16g16b16a16_sfloat,
+				zest_resource_usage_hint_none,
+				bloom_width,
+				bloom_height,
+				bloom_upsample_mip_levels
 			};
 
 			zest_frame_graph_cache_key_t cache_key = {};
 			cache_key = zest_InitialiseCacheKey(example->context, &example->cache_info, sizeof(RenderCacheInfo));
 
-			//Build the frame graph for the bloom pipeline:
-			//  Upload font data -> Render text to HDR target -> Downsample -> Upsample -> Composite to swapchain
+			//Build the frame graph: Upload font data -> Render text to HDR scene -> Bloom downsample/upsample -> Composite
 			zest_SetSwapchainClearColor(example->context, 0.f, .1f, .2f, 1.f);
 			ZEST_CPU_PROFILE_BEGIN(example->context, "Get Cached Graph");
 			zest_frame_graph frame_graph = zest_GetCachedFrameGraph(example->context, &cache_key);
@@ -292,63 +329,42 @@ void Mainloop(render_target_app_t *example) {
 			if (!frame_graph) {
 				if (zest_BeginFrameGraph(example->context, "Bloom Example Render Graph", &cache_key)) {
 
-					//Transient resources - created and destroyed within the frame
 					zest_resource_node font_layer_resources = zest_AddTransientLayerResource("Font resources", font_layer, false);
-					zest_resource_node downsampler = zest_AddTransientImageResource("Downsampler", &image_info);
-					zest_resource_node upsampler = zest_AddTransientImageResource("Upsampler", &image_info);
+					zest_resource_node scene = zest_AddTransientImageResource("Scene", &scene_info);
+					zest_resource_node bloom_downsample = zest_AddTransientImageResource("Bloom Downsample", &bloom_downsample_info);
+					zest_resource_node bloom_upsample = zest_AddTransientImageResource("Bloom Upsample", &bloom_upsample_info);
 					zest_ImportSwapchainResource();
 
-					//---------------------------------Transfer Pass----------------------------------------------------
-					//Upload font vertex/index data to GPU
 					zest_BeginTransferPass("Upload Font Data"); {
 						zest_ConnectOutput(font_layer_resources);
 						zest_SetPassTask(zest_UploadInstanceLayerData, font_layer);
 						zest_EndPass();
 					}
-					//--------------------------------------------------------------------------------------------------
 
-					//---------------------------------Draw Base Pass---------------------------------------------------
-					//Render font text into the HDR downsampler target
 					zest_BeginRenderPass("Graphics Pass"); {
 						zest_ConnectInput(font_layer_resources);
-						zest_ConnectOutput(downsampler);
+						zest_ConnectOutput(scene);
 						zest_SetPassTask(zest_DrawInstanceLayer, font_layer);
 						zest_EndPass();
 					}
-					//--------------------------------------------------------------------------------------------------
 
-					//---------------------------------Downsample Pass--------------------------------------------------
-					//Progressively blur by downsampling through mip chain
-					zest_BeginComputePass("Downsampler Pass"); {
-						zest_ConnectInput(downsampler);
-						zest_ConnectOutput(downsampler);
-						zest_SetPassTask(zest_DownsampleCompute, example);
+					zest_BeginComputePass("Bloom Pass"); {
+						zest_ConnectInput(scene);
+						zest_ConnectInput(bloom_downsample);
+						zest_ConnectOutput(bloom_downsample);
+						zest_ConnectInput(bloom_upsample);
+						zest_ConnectOutput(bloom_upsample);
+						zest_SetPassTask(zest_BloomCompute, example);
 						zest_EndPass();
 					}
-					//--------------------------------------------------------------------------------------------------
 
-					//---------------------------------Upsample Pass----------------------------------------------------
-					//Reconstruct bloom by upsampling back through mip chain
-					zest_BeginComputePass("Upsampler Pass"); {
-						zest_ConnectInput(downsampler);
-						//Each dispatch samples the mip below the one it writes, so the upsampler is read as well as written
-						zest_ConnectInput(upsampler);
-						zest_ConnectOutput(upsampler);
-						zest_SetPassTask(zest_UpsampleCompute, example);
-						zest_EndPass();
-					}
-					//--------------------------------------------------------------------------------------------------
-
-					//---------------------------------Render Pass------------------------------------------------------
-					//Composite base + bloom onto the swapchain with additive blending
 					zest_BeginRenderPass("Final Render"); {
-						zest_ConnectInput(upsampler);
-						zest_ConnectInput(downsampler);
+						zest_ConnectInput(scene);
+						zest_ConnectInput(bloom_upsample);
 						zest_ConnectSwapChainOutput();
 						zest_SetPassTask(zest_DrawRenderTarget, example);
 						zest_EndPass();
 					}
-					//--------------------------------------------------------------------------------------------------
 
 					frame_graph = zest_EndFrameGraph();
 				}
