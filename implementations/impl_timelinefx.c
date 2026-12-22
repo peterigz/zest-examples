@@ -17,7 +17,7 @@
 #define ZEST__TFX_BLOCK_IMAGE_FLAGS (zest_image_preset_texture | zest_image_flag_force_image_array)
 //The most global color ramp layers TimelineFX hands out
 #define ZEST__TFX_MAX_COLOR_RAMP_LAYERS 256
-#define ZEST__TFX_RIBBON_EMITTER_ROW_BYTES 96		//tfx_gpu_ribbon_emitter_t, which is internal to TimelineFX. tfx_ribbon_emitter in timelinefx.slang
+#define ZEST__TFX_RIBBON_EMITTER_ROW_BYTES 128		//tfx_gpu_ribbon_emitter_t, which is internal to TimelineFX. tfx_ribbon_emitter in timelinefx.slang
 #define ZEST__TFX_RIBBON_SEGMENT_ROW_BYTES 16		//tfx_ribbon_segment_t, which is internal to TimelineFX. uint4 in timelinefx.slang
 
 static const unsigned char zest__tfx_ktx2_identifier[12] = { 0xAB, 0x4B, 0x54, 0x58, 0x20, 0x32, 0x30, 0xBB, 0x0D, 0x0A, 0x1A, 0x0A };
@@ -637,7 +637,7 @@ void zest_tfx_UpdateUniformBuffer(zest_context context, tfx_library_render_resou
 	*uniform_buffer = data;
 }
 
-void zest_tfx_GetUV(void *ptr, tfx_gpu_image_data_t *image_data, int offset) {
+void zest_tfx_GetUV(void *ptr, tfx_gpu_image_data_t *image_data, tfxU32 offset) {
 	zest_tfx_shape_image_t *shape = (zest_tfx_shape_image_t *)ptr;
 	//Each shape owns its image so the rect is the whole shape and the descriptor index travels with the
 	//particle instead of arriving in the push constants. The frame is the array layer of that image.
@@ -645,12 +645,7 @@ void zest_tfx_GetUV(void *ptr, tfx_gpu_image_data_t *image_data, int offset) {
 	//edges. Running the full 0..1 samples past them into the clamped edge and hardens the falloff.
 	float half_texel_x = shape->frame_width > 0 ? 0.5f / (float)shape->frame_width : 0.f;
 	float half_texel_y = shape->frame_height > 0 ? 0.5f / (float)shape->frame_height : 0.f;
-	image_data->uv.x = half_texel_x;
-	image_data->uv.y = half_texel_y;
-	image_data->uv.z = 1.f - half_texel_x;
-	image_data->uv.w = 1.f - half_texel_y;
-	image_data->uv_packed = zest_Pack16bit4SNorm(image_data->uv.x, image_data->uv.y, image_data->uv.z, image_data->uv.w);
-	image_data->texture_array_index = (shape->bindless_index << 16) | ((zest_uint)offset & 0xFFFF);
+	tfx_SetGPUImageTextureInfo(image_data, half_texel_x, half_texel_y, 1.f - half_texel_x, 1.f - half_texel_y, shape->bindless_index, offset);
 }
 
 tfx_library zest_tfx_LoadLibrary(zest_context context, tfx_library_render_resources_t *resources, const char *library_path) {

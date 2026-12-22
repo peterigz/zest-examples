@@ -125,7 +125,7 @@ static zest_uint render_particle_texture_index;
 
 /* tfx_gpu_image_data_t is a public struct, so this one needs nothing from the
    engine. Its address still has to survive the reload - see the header note. */
-static void render_uv_lookup(void *ptr, tfx_gpu_image_data_t *image_data, int offset) {
+static void render_uv_lookup(void *ptr, tfx_gpu_image_data_t *image_data, tfxU32 offset) {
 	zest_atlas_region_t *region = (zest_atlas_region_t *)(ptr) + offset;
 	image_data->uv.x = region->uv.x;
 	image_data->uv.y = region->uv.y;

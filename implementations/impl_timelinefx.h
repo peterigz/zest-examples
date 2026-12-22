@@ -371,7 +371,7 @@ void zest_tfx_AddBillboardVertexAttributes(zest_pipeline_template pipeline, zest
 void zest_tfx_UpdateTimelineFXImageData(zest_context context, tfx_library_render_resources_t *tfx_rendering, tfx_gpu_shapes shapes);
 void zest_tfx_UpdateTimelineFXParticleProperties(zest_context context, tfx_library_render_resources_t *tfx_rendering, tfx_library library);
 void zest_tfx_InitialiseGlobalData(zest_context context, tfx_global_library_buffers_t *buffers);
-void zest_tfx_GetUV(void *ptr, tfx_gpu_image_data_t *image_data, int offset);
+void zest_tfx_GetUV(void *ptr, tfx_gpu_image_data_t *image_data, tfxU32 offset);
 void zest_tfx_ShapeLoader(const char *filename, tfx_image_data_t *image_data, void *raw_image_data, int image_memory_size, void *custom_data);
 void zest_tfx_ShapeRemover(tfx_image_data_t *image_data, void *custom_data);
 

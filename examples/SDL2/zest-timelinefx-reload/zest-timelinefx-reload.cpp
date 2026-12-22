@@ -149,7 +149,7 @@ static void headless_shape_loader(const char *filename, tfx_image_data_t *image_
 	(void)filename; (void)image_data; (void)raw_image_data; (void)image_size; (void)user_data;
 }
 
-static void headless_uv_lookup(void *ptr, tfx_gpu_image_data_t *image_data, int offset) {
+static void headless_uv_lookup(void *ptr, tfx_gpu_image_data_t *image_data, tfxU32 offset) {
 	(void)ptr; (void)image_data; (void)offset;
 }
 

@@ -4,7 +4,8 @@
 //Include after zest.h, and after imgui.h in an ImGui example, in the file that defines the implementation, with ZEST_VULKAN_IMPLEMENTATION defined under ZEST_ENABLE_VULKAN,
 //ZEST_D3D12_IMPLEMENTATION under ZEST_ENABLE_D3D12 and ZEST_METAL_IMPLEMENTATION under ZEST_ENABLE_METAL if the example runs on Metal.
 //D3D12 or Metal is the default when it's compiled in, falling back to Vulkan if its device can't be created and Vulkan is compiled in. Otherwise the default is Vulkan.
-//Arguments: --vulkan, --d3d12 or --metal selects a backend with no fallback, --validate enables the validation layers and fails the run on any validation error,
+//Arguments: --vulkan, --d3d12 or --metal selects a backend with no fallback, --legacy-barriers forces D3D12's legacy ResourceBarrier path,
+//--validate enables the validation layers and fails the run on any validation error,
 //--validate-sync adds Vulkan synchronisation validation, D3D12 GPU-based validation or Metal shader validation, --frames N exits after N frames.
 
 #include <SDL.h>
@@ -19,6 +20,7 @@ typedef struct example_options_t {
 	zest_bool use_d3d12;
 	zest_bool use_metal;		//The default when ZEST_METAL_IMPLEMENTATION is defined, or --metal was passed
 	zest_bool backend_named;	//--d3d12, --vulkan or --metal was passed, so no fallback
+	zest_bool legacy_barriers;	//--legacy-barriers forces D3D12's legacy ResourceBarrier fallback
 	zest_bool validate;			//Validation layers on, and the exit code fails on any validation error
 	zest_bool validate_sync;	//Vulkan synchronisation validation, D3D12 GPU-based validation or Metal shader validation, implies validate
 	int max_frames;				//0 runs until the window is closed
@@ -58,6 +60,8 @@ example_options_t ParseExampleOptions(int argc, char *argv[]) {
 			options.use_d3d12 = ZEST_FALSE;
 			options.use_metal = ZEST_TRUE;
 			options.backend_named = ZEST_TRUE;
+		} else if (strcmp(argv[argument_index], "--legacy-barriers") == 0) {
+			options.legacy_barriers = ZEST_TRUE;
 		} else if (strcmp(argv[argument_index], "--validate") == 0) {
 			options.validate = ZEST_TRUE;
 		} else if (strcmp(argv[argument_index], "--validate-sync") == 0) {
@@ -99,7 +103,8 @@ zest_device CreateExampleDevice(zest_window_data_t *window_data, example_options
 	zest_device device = NULL;
 #ifdef ZEST_ENABLE_D3D12
 	if (options->use_d3d12) {
-		device = zest_implsdl2_CreateD3D12Device(window_data, flags);
+		zest_device_init_flags d3d12_flags = flags | (options->legacy_barriers ? zest_device_init_flag_force_legacy_barriers : 0);
+		device = zest_implsdl2_CreateD3D12Device(window_data, d3d12_flags);
 #ifdef ZEST_VULKAN_IMPLEMENTATION
 		if (!device && !options->backend_named) {
 			printf("Could not create a D3D12 device, falling back to Vulkan\n");
