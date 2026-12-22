@@ -2,20 +2,15 @@
 #extension GL_EXT_nonuniform_qualifier : enable
 
 layout(location = 0) in vec3 vertex_position;
-layout(location = 1) in vec4 vertex_color;
-layout(location = 2) in vec3 vertex_normal;
-layout(location = 3) in vec2 in_uv;
-layout(location = 4) in vec3 instance_position;
-layout(location = 5) in vec4 instance_color;
-layout(location = 6) in vec3 instance_rotation;
-layout(location = 7) in vec3 instance_scale;
+layout(location = 1) in vec3 vertex_normal;
+layout(location = 2) in vec2 in_uv;
+layout(location = 3) in vec4 instance_row0;
+layout(location = 4) in vec4 instance_row1;
+layout(location = 5) in vec4 instance_row2;
 
-#define SHADOW_MAP_CASCADE_COUNT 4
-
-layout (binding = 7) uniform UBO {
+layout(binding = 7) uniform UBO {
 	mat4 projection;
 	mat4 view;
-	mat4 model;
 } ubo[];
 
 layout(push_constant) uniform push {
@@ -26,53 +21,32 @@ layout(push_constant) uniform push {
 	uint frag_index;
 	uint cascade_index;
 	uint texture_index;
-	uint display_cascade_index;
-	bool enable_pcf;
+	int display_cascade_index;
+	int enable_pcf;
 } pc;
 
-layout (location = 0) out vec3 outNormal;
-layout (location = 1) out vec3 outColor;
-layout (location = 2) out vec3 outViewPos;
-layout (location = 3) out vec3 outPos;
-layout (location = 4) out vec3 outUV;
+layout(location = 0) out vec3 out_normal;
+layout(location = 1) out vec3 out_view_position;
+layout(location = 2) out vec3 out_world_position;
+layout(location = 3) out vec2 out_uv;
 
-void main()
-{
-	outColor = vertex_color.rgb * instance_color.rgb;
+void main() {
+	vec4 local_position = vec4(vertex_position, 1.0);
+	vec3 world_position = vec3(
+		dot(instance_row0, local_position),
+		dot(instance_row1, local_position),
+		dot(instance_row2, local_position)
+	);
+	vec3 world_normal = vec3(
+		dot(instance_row0.xyz, vertex_normal),
+		dot(instance_row1.xyz, vertex_normal),
+		dot(instance_row2.xyz, vertex_normal)
+	);
+	vec4 view_position = ubo[pc.vert_index].view * vec4(world_position, 1.0);
 
-	mat3 mx, my, mz;
-
-	// rotate around x
-	float s = sin(instance_rotation.x);
-	float c = cos(instance_rotation.x);
-
-	mx[0] = vec3(c, s, 0.0);
-	mx[1] = vec3(-s, c, 0.0);
-	mx[2] = vec3(0.0, 0.0, 1.0);
-
-	// rotate around y
-	s = sin(instance_rotation.y);
-	c = cos(instance_rotation.y);
-
-	my[0] = vec3(c, 0.0, s);
-	my[1] = vec3(0.0, 1.0, 0.0);
-	my[2] = vec3(-s, 0.0, c);
-
-	// rot around z
-	s = sin(instance_rotation.z);
-	c = cos(instance_rotation.z);
-
-	mz[0] = vec3(1.0, 0.0, 0.0);
-	mz[1] = vec3(0.0, c, s);
-	mz[2] = vec3(0.0, -s, c);
-
-	mat3 rotation_matrix = mz * my * mx;
-	vec3 pos = vertex_position * instance_scale * rotation_matrix + instance_position;
-
-	outColor = vertex_color.rgb;
-	outNormal = mat3(ubo[pc.vert_index].model) * (rotation_matrix * vertex_normal);
-	outUV = vec3(in_uv, 0);
-	outPos = pos;
-	outViewPos = (ubo[pc.vert_index].view * vec4(pos.xyz, 1.0)).xyz;
-	gl_Position = ubo[pc.vert_index].projection * ubo[pc.vert_index].view * ubo[pc.vert_index].model * vec4(pos.xyz, 1.0);
+	out_normal = world_normal;
+	out_view_position = view_position.xyz;
+	out_world_position = world_position;
+	out_uv = in_uv;
+	gl_Position = ubo[pc.vert_index].projection * view_position;
 }

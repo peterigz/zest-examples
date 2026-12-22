@@ -6,7 +6,7 @@ cbuffer zest_push : register(b0, space0) {
 	uint frag_index;
 	uint cascade_index;
 	uint texture_index;
-	uint display_cascade_index;
+	int display_cascade_index;
 	int enable_pcf;
 };
 
@@ -15,12 +15,12 @@ Texture2D zest_textures[] : register(t0, space101);
 
 struct varyings {
 	float4 position : SV_Position;
-	float3 uv : TEXCOORD0;
+	float2 uv : TEXCOORD0;
 };
 
 //Depth only, so the shader just alpha tests the foliage
 void main(varyings input) {
-	float alpha = zest_textures[NonUniformResourceIndex(texture_index)].Sample(zest_samplers[NonUniformResourceIndex(sampler_index)], input.uv.xy).a;
+	float alpha = zest_textures[texture_index].Sample(zest_samplers[sampler_index], input.uv).a;
 	if (alpha < 0.5) {
 		discard;
 	}

@@ -6,7 +6,7 @@ cbuffer zest_push : register(b0, space0) {
 	uint frag_index;
 	uint cascade_index;
 	uint texture_index;
-	uint display_cascade_index;
+	int display_cascade_index;
 	int enable_pcf;
 };
 
@@ -19,6 +19,6 @@ struct varyings {
 };
 
 float4 main(varyings input) : SV_Target0 {
-	float depth = zest_texture_arrays[NonUniformResourceIndex(shadow_index)].Sample(zest_samplers[NonUniformResourceIndex(shadow_sampler_index)], float3(input.uv, float(display_cascade_index))).r;
+	float depth = zest_texture_arrays[shadow_index].Sample(zest_samplers[shadow_sampler_index], float3(input.uv, float(display_cascade_index))).r;
 	return float4(depth, depth, depth, 1.0);
 }
